@@ -1378,11 +1378,12 @@ class Watch_FaceView extends WatchUi.WatchFace {
                 var endX = Math.floor(moonX + right).toNumber();
 
                 if (startX <= endX) {
-                    dc.drawLine(
+                    // Filled strips share scaled edges, avoiding dark gaps at 1.25x.
+                    dc.fillRectangle(
                         startX,
                         moonY + row,
-                        endX,
-                        moonY + row
+                        endX - startX + 1,
+                        1
                     );
                 }
             }
