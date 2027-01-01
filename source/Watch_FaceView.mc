@@ -88,6 +88,10 @@ class Watch_FaceView extends WatchUi.WatchFace {
             skyBitmap = WatchUi.loadResource(
                 Rez.Drawables.SunsetSky
             ) as Graphics.BitmapType;
+        } else {
+            skyBitmap = WatchUi.loadResource(
+                Rez.Drawables.NightSky
+            ) as Graphics.BitmapType;
         }
         skyPhase = key;
     }
@@ -342,7 +346,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
         } else {
             dc.setClip(0, 0, screenWidth, 62);
             dc.setColor(
-                Graphics.COLOR_YELLOW,
+                0xFFFFAA,
                 Graphics.COLOR_TRANSPARENT
             );
             dc.fillCircle(movingSunX, movingSunY, 9);
@@ -615,7 +619,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
         if (_animationsEnabled && _weatherAwake) {
             motion = wrapWeather(_weatherSeconds - _gustStart, 4.8);
         }
-        dc.setColor(phase == 0 ? Graphics.COLOR_DK_BLUE : Graphics.COLOR_WHITE,
+        dc.setColor(phase == 0 ? 0x555555 : 0xAAAAAA,
             Graphics.COLOR_TRANSPARENT);
         for (var puff = 0; puff < 3; puff++) {
             var rise = wrapWeather(motion + puff * 1.6, 4.8) / 4.8;
@@ -634,7 +638,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
             motion = wrapWeather(_weatherSeconds - _gustStart, 3.6);
         }
         dc.setPenWidth(1);
-        dc.setColor(phase == 0 ? Graphics.COLOR_DK_BLUE : 0x00FFFF,
+        dc.setColor(phase == 0 ? 0x005555 : 0x55AAAA,
             Graphics.COLOR_TRANSPARENT);
         // Draw before the land so the shores naturally cover stray wave edges.
         for (var wave = 0; wave < 4; wave++) {
@@ -1122,7 +1126,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
                     );
 
                     dc.setColor(
-                        Graphics.COLOR_YELLOW,
+                        0xFFFFAA,
                         Graphics.COLOR_TRANSPARENT
                     );
 
@@ -1152,7 +1156,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
 
         // Cloud bank; preserve the existing sky behind it.
         dc.setClip(0, 0, width, 35);
-        dc.setColor(0xFFFFFF, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(phase == 0 ? 0x555555 : 0xAAAAAA, Graphics.COLOR_TRANSPARENT);
 
         var drift = wrapWeather(_cloudDistance * 0.6, 40.0);
 
@@ -1278,10 +1282,10 @@ class Watch_FaceView extends WatchUi.WatchFace {
             var right = reflectionX + reflections[i][2];
 
             // Orange requests map to the available device palette.
-            dc.setColor(Graphics.COLOR_ORANGE, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(0xAA5555, Graphics.COLOR_TRANSPARENT);
             dc.drawLine(left - 6, y, right + 6, y);
 
-            dc.setColor(Graphics.COLOR_YELLOW, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(0xFFAA55, Graphics.COLOR_TRANSPARENT);
             dc.drawLine(left, y, right, y);
         }
     }
@@ -1304,7 +1308,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
 
         var count = Math.floor(moonLight * ripples.size()).toNumber();
 
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(0xAAAAFF, Graphics.COLOR_TRANSPARENT);
 
         for (var i = 0; i < count; i++) {
             var y = ripples[i][0];
@@ -1356,7 +1360,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
 
         var terminator = Math.cos(2.0 * Math.PI * moonPhase);
 
-        dc.setColor(Graphics.COLOR_YELLOW, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(0xFFFFAA, Graphics.COLOR_TRANSPARENT);
 
         for (var row = -radius; row <= radius; row++) {
             var edge = Math.sqrt(radius * radius - row * row);
@@ -1463,8 +1467,8 @@ class Watch_FaceView extends WatchUi.WatchFace {
 
     function drawHorizonIslands(dc as Fr255Canvas, phase as Number, season as Number) as Void {
         var sandColor = Graphics.COLOR_BLACK;
-        var buildingColor = Graphics.COLOR_BLACK;
-        var windowColor = Graphics.COLOR_WHITE;
+        var buildingColor = 0x555555;
+        var windowColor = 0xFFAA55;
 
         if (phase == 2) {
             if (season == 0) {
@@ -1474,13 +1478,13 @@ class Watch_FaceView extends WatchUi.WatchFace {
             } else {
                 sandColor = Graphics.COLOR_YELLOW;
             }
-            buildingColor = Graphics.COLOR_WHITE;
+            buildingColor = 0xAAAAAA;
             windowColor = Graphics.COLOR_BLACK;
 
         } else if (phase == 0) {
             sandColor = Graphics.COLOR_DK_BLUE;
-            buildingColor = Graphics.COLOR_DK_BLUE;
-            windowColor = Graphics.COLOR_YELLOW;
+            buildingColor = 0x000055;
+            windowColor = 0xFFAA55;
         }
 
         dc.setColor(sandColor, Graphics.COLOR_TRANSPARENT);
@@ -1610,18 +1614,22 @@ class Watch_FaceView extends WatchUi.WatchFace {
 
     function seasonalLandColor(season as Number, phase as Number, sceneId as Number) as Number {
         if (sceneId == 4) {
-            // The desert keeps its sandy dunes.
-            return phase == 0 ? Graphics.COLOR_DK_BLUE : Graphics.COLOR_YELLOW;
+            if (phase == 0) { return 0x550055; }
+            return phase == 2 ? 0xAA5500 : 0xAA5555;
         }
+        if (phase == 0) {
+            if (season == 3) { return 0x555555; }
+            return sceneId == 1 ? 0x005500 : 0x000055;
+        }
+        if (season == 3) { return 0xAAAAAA; }
         if (sceneId == 6) {
-            if (phase == 0) { return Graphics.COLOR_DK_BLUE; }
-            if (phase != 2) { return Graphics.COLOR_BLACK; }
-            if (season == 3) { return Graphics.COLOR_WHITE; }
-            return season == 0 ? Graphics.COLOR_GREEN : Graphics.COLOR_YELLOW;
+            return phase == 2 ? 0xAAAA55 : 0x555555;
         }
-        if (season == 3) { return Graphics.COLOR_WHITE; }
-        if (phase == 0) { return Graphics.COLOR_DK_BLUE; }
-        return season == 2 ? Graphics.COLOR_YELLOW : Graphics.COLOR_GREEN;
+        if (season == 2) { return phase == 2 ? 0xAA5500 : 0xAA5555; }
+        if (phase != 2) { return 0x555500; }
+        if (sceneId == 1) { return 0x005500; }
+        if (sceneId == 3 || sceneId == 5) { return 0x555555; }
+        return 0x55AA55;
     }
 
     function drawSeasonalLand(dc as Fr255Canvas, points, phase as Number, sceneId as Number) as Void {
@@ -2390,11 +2398,11 @@ class Watch_FaceView extends WatchUi.WatchFace {
                 var bh = buildings[b][2];
                 var by = 74 - bh;
 
-                dc.setColor(0x000000, Graphics.COLOR_TRANSPARENT);
+                dc.setColor(0x555555, Graphics.COLOR_TRANSPARENT);
                 dc.fillRectangle(bx, by, bw, bh);
 
                 dc.setColor(
-                    phase == 0 ? 0x0000FF : 0xFFFFFF,
+                    phase == 0 ? 0x000055 : 0xAAAAAA,
                     Graphics.COLOR_TRANSPARENT
                 );
 
@@ -2402,8 +2410,8 @@ class Watch_FaceView extends WatchUi.WatchFace {
 
                 dc.setColor(
                     phase == 0 || phase == 3
-                        ? 0xFFFF00
-                        : 0x00FFFF,
+                        ? 0xFFAA55
+                        : 0x55AAAA,
                     Graphics.COLOR_TRANSPARENT
                 );
 
@@ -2641,8 +2649,8 @@ class Watch_FaceView extends WatchUi.WatchFace {
 
         var glowing = holidayLightsOn(phase);
 
-        // Red shells contrast with lit faces on the eight-color display.
-        dc.setColor(glowing ? Graphics.COLOR_RED : Graphics.COLOR_YELLOW,
+        // Warm orange shells contrast with the illuminated faces.
+        dc.setColor(glowing ? 0xAA5500 : 0xFFAA55,
             Graphics.COLOR_TRANSPARENT);
 
         dc.fillCircle(x - 2, middle, 3);
@@ -2650,14 +2658,14 @@ class Watch_FaceView extends WatchUi.WatchFace {
         dc.fillRectangle(x - 3, middle, 7, baseY - middle);
 
         // Fine red grooves.
-        dc.setColor(glowing ? Graphics.COLOR_BLACK : Graphics.COLOR_RED,
+        dc.setColor(glowing ? 0x550000 : 0xAA5500,
             Graphics.COLOR_TRANSPARENT);
 
         dc.drawLine(x - 2, top + 2, x - 2, baseY - 1);
         dc.drawLine(x + 2, top + 2, x + 2, baseY - 1);
 
         // Green stem.
-        dc.setColor(0x00FF00, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(0x55AA55, Graphics.COLOR_TRANSPARENT);
 
         dc.drawLine(x, top + 1, x, top - 2);
         dc.drawPoint(x + 1, top - 2);
@@ -2772,12 +2780,12 @@ class Watch_FaceView extends WatchUi.WatchFace {
     function drawDesertCactus(dc as Fr255Canvas,x as Number,baseY as Number,height as Number,phase as Number,season as Number,variation as Number) as Void {
         var top = baseY - height;
 
-        var cactusColor = 0x00FF00;
+        var cactusColor = 0x55AA55;
         var spineColor = 0x000000;
 
         if (phase == 0) {
-            cactusColor = 0x0000FF;
-            spineColor = 0x00FFFF;
+            cactusColor = 0x005500;
+            spineColor = 0x555555;
         }
 
         dc.setColor(cactusColor, Graphics.COLOR_TRANSPARENT);
@@ -3646,20 +3654,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
     }
 
     function getLandscapeColor(phase as Number,season as Number) as Number {
-
-        if (season == 3) {
-            return Graphics.COLOR_WHITE;
-        }
-
-        if (phase == 0) {
-            return Graphics.COLOR_DK_BLUE;
-        }
-
-        if (season == 2) {
-            return Graphics.COLOR_YELLOW;
-        }
-
-        return Graphics.COLOR_GREEN;
+        return seasonalLandColor(season, phase, 0);
     }
 
     function drawSceneBase(dc as Fr255Canvas, sceneId as Number, phase as Number, season as Number) as Void {
@@ -3790,11 +3785,11 @@ class Watch_FaceView extends WatchUi.WatchFace {
         var topY = baseY - height;
         var snowCover = scenerySnowCover();
         dc.setPenWidth(1);
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(phase == 0 ? 0x555555 : 0xAA5500, Graphics.COLOR_TRANSPARENT);
         dc.drawLine(x, topY + 5, x, baseY);
 
         if (pine) {
-            dc.setColor(phase == 0 ? Graphics.COLOR_DK_BLUE : Graphics.COLOR_GREEN,
+            dc.setColor(phase == 0 ? 0x005500 : 0x00AA55,
                 Graphics.COLOR_TRANSPARENT);
             dc.fillPolygon([
                 [x, topY],
@@ -3847,11 +3842,11 @@ class Watch_FaceView extends WatchUi.WatchFace {
             }
             var cx = clusters[leaf][0];
             var cy = clusters[leaf][1];
-            var color = Graphics.COLOR_GREEN;
+            var color = 0x55AA55;
             if (_seasonAutumn > seasonDetailThreshold(x, baseY, leaf + 19)) {
-                color = Graphics.COLOR_YELLOW;
+                color = 0xAA5500;
             }
-            if (phase == 0) { color = Graphics.COLOR_DK_BLUE; }
+            if (phase == 0) { color = 0x005500; }
             dc.setColor(color, Graphics.COLOR_TRANSPARENT);
             dc.fillCircle(cx, cy, clusters[leaf][2]);
         }
@@ -3866,7 +3861,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
                 var dy = clusters[detail][1];
                 if (detail % 2 == 1 &&
                     _seasonBloom > seasonDetailThreshold(x, baseY, detail + 43)) {
-                    dc.setColor(Graphics.COLOR_PINK, Graphics.COLOR_TRANSPARENT);
+                    dc.setColor(0xFFAAAA, Graphics.COLOR_TRANSPARENT);
                     dc.drawPoint(dx, dy);
                 }
                 if (detail % 3 == 0 &&
@@ -3899,10 +3894,10 @@ class Watch_FaceView extends WatchUi.WatchFace {
     function drawLandscapeHouse(dc as Fr255Canvas,x as Number,y as Number,width as Number,height as Number,phase as Number,season as Number) as Void {
 
         // Cabin walls
-        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(phase == 0 ? 0x550000 : 0xAA5500, Graphics.COLOR_TRANSPARENT);
         dc.fillRectangle(x, y, width, height);
 
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(0xAAAAAA, Graphics.COLOR_TRANSPARENT);
         dc.drawRectangle(x, y, width, height);
 
         // Red roof gains/melts snow gradually.
@@ -3910,17 +3905,17 @@ class Watch_FaceView extends WatchUi.WatchFace {
             [x - 3, y],
             [x + width / 2, y - 9],
             [x + width + 3, y]
-        ], Graphics.COLOR_RED, Graphics.COLOR_WHITE, scenerySnowCover());
+        ], 0xAA5555, Graphics.COLOR_WHITE, scenerySnowCover());
 
         // Door
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(0xAAAAAA, Graphics.COLOR_TRANSPARENT);
         dc.drawRectangle(x + width / 2 - 2, y + height - 8, 5, 8);
 
         // Windows glow at sunset and night.
         dc.setColor(
             phase == 0 || phase == 3
-                ? Graphics.COLOR_YELLOW
-                : 0x00FFFF,
+                ? 0xFFAA55
+                : 0x55AAAA,
             Graphics.COLOR_TRANSPARENT
         );
 
@@ -3930,7 +3925,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
 
     function drawLandscapePeak(dc as Fr255Canvas,leftX as Number,baseY as Number,peakX as Number,peakY as Number,rightX as Number,phase as Number,season as Number) as Void {
 
-        dc.setColor(Graphics.COLOR_DK_BLUE, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(phase == 0 ? 0x000055 : 0x555555, Graphics.COLOR_TRANSPARENT);
         dc.fillPolygon([
             [leftX, baseY],
             [peakX, peakY],
@@ -3938,7 +3933,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
         ]);
 
         // One darker mountain face
-        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(phase == 0 ? 0x000000 : 0x000055, Graphics.COLOR_TRANSPARENT);
         dc.fillPolygon([
             [peakX, peakY],
             [peakX + 9, baseY],
@@ -4083,4 +4078,5 @@ class Fr255Canvas {
         target().drawText(pixel(x), pixel(y), font, text, justification);
     }
 }
+
 

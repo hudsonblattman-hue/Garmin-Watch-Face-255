@@ -9,7 +9,7 @@ Created by **Hudson Blattman**, with ChatGPT as a coding and learning partner.
 This repository targets **Forerunner 255 (`fr255`) and 255 Music (`fr255m`)**, both 260×260. The smaller 255S variants are not enabled. The separate original Forerunner 55 repository is unchanged. This port has its own application ID, so it is a separate Connect IQ app/listing rather than an update to the original app.
 
 - `Fr255Canvas` in `Watch_FaceView.mc` maps the existing 208-unit scene coordinates directly onto the 260-pixel screen (1.25×). Both full and partial updates use it, including the edge seconds ring. It allocates no full-screen frame buffer.
-- Bitmap resource XML compiles skies to 260×78, grounds/oceans to 260×182 and the launcher icon to 40×40. The horizon at logical y=62 maps to physical y=78; sky and ground cover the full screen. Original PNG files and their small opaque palettes are preserved. Non-integer enlargement may make the original dither pattern look slightly different; no new blending between seasonal textures is introduced.
+- Bitmap resource XML compiles skies to 260×78, grounds/oceans to 260×182 and the launcher icon to 40×40. The horizon at logical y=62 maps to physical y=78; sky and ground cover the full screen. Background PNGs are now native 260-pixel assets with small opaque palettes, using the 64-color screen's softer shades. No runtime scaling or new blending between seasonal textures is introduced.
 - Bitmap caches accept `Graphics.BitmapType`, including the references returned by CIQ 4+ resource loading. Minimum API is 4.0.0.
 - Text uses native 255 fonts. Time/date centers are adjusted for the larger fonts. Native font metrics and the final visual spacing still need simulator/device verification.
 - Calendar, weather, holidays, personal dates, battery saving and animation logic are preserved. The animals/boat remain removed.
@@ -17,6 +17,14 @@ This repository targets **Forerunner 255 (`fr255`) and 255 Music (`fr255m`)**, b
 In SDK Manager, install the exact **Forerunner 255** or **Forerunner 255 Music** device, then open this repository's project in VS Code. Run **Monkey C: Build Project** and select that model; press **F5** to run it. If VS Code remembers the old 55 target, rebuild with the new model or update the selected launch configuration. Keep your developer signing key outside this repository and set its local path in VS Code. For USB sideloading, build the physical device target and copy the resulting PRG to `GARMIN/APPS`.
 
 Before installing a release, test all seven scenes in day/sunset/night, cached weather with and without data, celebration previews, full/partial seconds-ring updates, and animation/battery-saver behavior. Automated geometry checks cannot verify Garmin compilation, rendering, graphics-pool use or the partial-update power budget.
+
+## Expanded scenery colors
+
+Skies, oceans and ground textures use native MIP shades from the 64-color RGB cube (channel levels 00, 55, AA and FF). The refreshed artwork uses muted sage/olive greens, slate, warm brown, mauve, peach, blue-green water and a dark navy night sky. Terrain, trees, cacti, cabin/city buildings, clouds and reflections use coordinated native shades. UI text and battery/temperature status colors remain unchanged.
+
+The background images were rebuilt from generated matte color swatches, cropped/resampled to the actual resource dimensions, then mechanically quantized for the screen. Where interpolation is necessary, a small ordered pattern blends only neighboring RGB-cube colors, rather than scattering unrelated bright colors or using full-field error diffusion. The display still cannot show continuous full-color gradients. Each opaque texture uses at most sixteen colors, retaining compact resource palettes. The night sky is cached through the existing sky cache, with no new animation timers or frame buffer.
+
+Only sky/ground/ocean artwork and scenery color choices change; weekday/season selection, texture integrity, animations, holidays, personal dates, battery saving and the seconds ring continue as before. Preview all seven landscapes in day, sunset and night in the simulator and on the watch; MIP lighting and native color limits affect the perceived result.
 
 ## Features
 
@@ -28,7 +36,7 @@ Before installing a release, test all seven scenes in day/sunset/night, cached w
 - Scenery rewards at 25%, 50%, 75%, and 100% of the daily step goal.
 - An outer seconds ring that uses partial updates in low-power mode.
 - Sunrise, daytime, sunset, and nighttime appearances.
-- Dithered sky, ocean, and ground textures that suggest additional shades using the original artwork's eight-color palette on the 255's 64-color display.
+- Dithered sky, ocean, and ground textures that suggest additional shades using the 255's native 64-color palette with restrained blending between neighboring shades.
 - Moving clouds with varied shapes, flat bottoms, and highlights near the sun.
 - Fixed cloud movement speed with left/right direction based on available wind-bearing data.
 - Stars, an approximate lunar phase, and decorative sun and moon paths.
@@ -70,7 +78,7 @@ To preview outside winter, use the existing season preview with 0, 1 or 2 and a 
 
 ### Holiday lights
 
-At sunset/night, Christmas adds colored bulbs to the decorated holiday tree, selected forest pines, and the cabin roof on the lake scene. Halloween jack-o'-lanterns have red shells with yellow illuminated faces for contrast with the existing artwork. New Year's highlights existing windows on the lake cabin, city buildings and ocean islands while preserving the fireworks.
+At sunset/night, Christmas adds colored bulbs to the decorated holiday tree, selected forest pines, and the cabin roof on the lake scene. Halloween jack-o'-lanterns have warm orange shells and yellow illuminated faces. New Year's highlights existing windows on the lake cabin, city buildings and ocean islands while preserving the fireworks.
 
 Lights remain steadily lit while asleep or with animations disabled. When awake with animations enabled, staggered white highlights make Christmas bulbs and New Year's windows twinkle and pumpkin faces gently brighten. Daytime and sunrise turn these extra lights off; holiday dates and decoration placement remain unchanged.
 
@@ -211,7 +219,7 @@ If Node.js 18 or newer is installed, run from the repository root:
 node --test tests/*.test.cjs
 ```
 
-These checks execute the pure calendar functions and drawing-coordinate adapter extracted from the Monkey C source, with type annotations adapted for Node.js. Canvas checks cover all used drawing methods, the full-screen/horizon mapping, rectangles without gaps, bitmap placement, polygon scaling, and all sixty seconds-ring clip regions. They check transition endpoints, leap years, coverage ranges, and month boundaries. They do not compile Monkey C or validate rendering, memory use, or Garmin's partial-update power budget. Build with the Connect IQ SDK and test the Forerunner 255/255 Music simulator/device before installing a release.
+These checks execute the pure calendar functions and drawing-coordinate adapter extracted from the Monkey C source, with type annotations adapted for Node.js. Canvas checks cover all used drawing methods, the full-screen/horizon mapping, rectangles without gaps, bitmap placement, polygon scaling, and all sixty seconds-ring clip regions. They check transition endpoints, leap years, coverage ranges, and month boundaries. Palette checks decode the actual indexed PNGs to validate colors, opacity, dimensions and declared palettes. They do not compile Monkey C or validate rendering, memory use, or Garmin's partial-update power budget. Build with the Connect IQ SDK and test the Forerunner 255/255 Music simulator/device before installing a release.
 
 ## Project files
 
@@ -224,6 +232,7 @@ These checks execute the pure calendar functions and drawing-coordinate adapter 
 | `.gitignore` | Files excluded from Git tracking |
 | `tests/season_calendar.test.cjs` | Optional calendar checks using Node.js |
 | `tests/fr255_canvas.test.cjs` | Coordinate mapping and seconds-ring clip checks using a mock display |
+| `tests/fr255_palette.test.cjs` | Native-color PNG/palette and texture-size validation |
 
 Keep resource IDs and filenames consistent with the references in the code. Preserve the resource folder structure when downloading or uploading the project.
 
@@ -232,6 +241,7 @@ Keep resource IDs and filenames consistent with the references in the code. Pres
 Keep the Garmin developer signing key outside the repository. Generated output such as `bin/`, `gen/`, `.prg`, and `.iq` files can be rebuilt and does not need to be committed.
 
 When uploading through GitHub's website, manually exclude those files: the web uploader does not apply `.gitignore` rules.
+
 
 
 
