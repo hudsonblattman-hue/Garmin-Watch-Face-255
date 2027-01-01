@@ -9,7 +9,7 @@ Created by **Hudson Blattman**, with ChatGPT as a coding and learning partner.
 This repository targets **Forerunner 255 (`fr255`) and 255 Music (`fr255m`)**, both 260×260. The smaller 255S variants are not enabled. The separate original Forerunner 55 repository is unchanged. This port has its own application ID, so it is a separate Connect IQ app/listing rather than an update to the original app.
 
 - `Fr255Canvas` in `Watch_FaceView.mc` maps the existing 208-unit scene coordinates directly onto the 260-pixel screen (1.25×). Both full and partial updates use it, including the edge seconds ring. It allocates no full-screen frame buffer.
-- Bitmap resource XML compiles skies to 260×78, grounds/oceans to 260×182 and the launcher icon to 40×40. The horizon at logical y=62 maps to physical y=78; sky and ground cover the full screen. Background PNGs are now native 260-pixel assets with small opaque palettes, using the 64-color screen's softer shades. No runtime scaling or new blending between seasonal textures is introduced.
+- Background PNGs are stored at their final size: skies 260×78 and grounds/oceans 260×182. The launcher SVG declares a 40×40 viewport with its original viewBox. No bitmap resource has compile-time scaling attributes. The horizon at logical y=62 maps to physical y=78; sky and ground cover the full screen. Background PNGs are now native 260-pixel assets with small opaque palettes, using the 64-color screen's softer shades. No runtime scaling or new blending between seasonal textures is introduced.
 - Bitmap caches accept `Graphics.BitmapType`, including the references returned by CIQ 4+ resource loading. Minimum API is 4.0.0.
 - Text uses native 255 fonts. Time/date centers are adjusted for the larger fonts. Native font metrics and the final visual spacing still need simulator/device verification.
 - Calendar, weather, holidays, personal dates, battery saving and animation logic are preserved. The animals/boat remain removed.
@@ -210,6 +210,10 @@ weatherScene = 8; // Preview thunderstorms
 | 11 | Rain and snow together |
 
 Comment out or remove the assignment after testing to restore actual weather. Also check for temporary `sceneId`, `season`, or `holiday` overrides before installing a normal-use build.
+
+## Image-scaling build failure
+
+If the compiler reports Java heap exhaustion inside `BitmapProcessor$ImageScale.scale`, pull the update that removes `scaleX`, `scaleY` and `scaleRelativeTo` from the bitmap definitions. These PNGs are already the final dimensions, so no resampling is needed. The launcher SVG also declares its final viewport directly. This change bypasses the failing explicit resource-scaling operation; Java heap tuning is not part of this fix. Rebuild after pulling; this is a compiler failure, separate from watch runtime memory.
 
 ## Automated checks
 

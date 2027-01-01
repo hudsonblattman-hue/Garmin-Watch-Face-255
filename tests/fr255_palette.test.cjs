@@ -71,8 +71,9 @@ test('all background pixels fit the native palette and match their resource defi
         const sky = ['DaySky','SunsetSky','NightSky'].includes(attrs.id);
         assert.equal(image.width, 260);
         assert.equal(image.height, sky ? 78 : 182);
-        assert.equal(attrs.scaleX, '260');
-        assert.equal(attrs.scaleY, String(image.height));
+        assert.equal(attrs.scaleX, undefined, 'native PNG needs no compiler scaling');
+        assert.equal(attrs.scaleY, undefined, 'native PNG needs no compiler scaling');
+        assert.equal(attrs.scaleRelativeTo, undefined);
         assert.match(match[3], /disableTransparency="true"/);
         const declared = [...match[3].matchAll(/<color>([0-9A-F]{6})<\/color>/g)].map(m=>m[1]).sort();
         assert.deepEqual([...image.used].sort(), declared, attrs.filename);
@@ -93,4 +94,13 @@ test('night sky is cached and full ground textures remain intact', () => {
     const ground = source.slice(source.indexOf('    function drawSceneBase('), source.indexOf('    function getGroundResource('));
     assert.match(ground, /var index = season \* 3 \+ light/);
     assert.doesNotMatch(ground, /seasonRowThreshold|targetIndex|setClip/);
+});
+
+
+test('launcher SVG is already native size and no bitmap uses compiler scaling', () => {
+    const xml = fs.readFileSync(path.join(root, 'resources/drawables/drawables.xml'), 'utf8');
+    assert.doesNotMatch(xml, /scale(?:X|Y|RelativeTo)=/);
+    const icon = fs.readFileSync(path.join(root, 'resources/drawables/launcher_icon.svg'), 'utf8');
+    assert.match(icon, /<svg\s+width="40"\s+height="40"/);
+    assert.match(icon, /viewBox="0 0 24 24"/);
 });
