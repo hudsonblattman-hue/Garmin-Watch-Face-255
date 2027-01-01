@@ -12,11 +12,13 @@ import Toybox.ActivityMonitor;
 
 class Watch_FaceView extends WatchUi.WatchFace {
 
-    private var skyBitmap as WatchUi.BitmapResource? = null;
+    private var _canvas as Fr255Canvas = new Fr255Canvas();
+
+    private var skyBitmap as Graphics.BitmapType? = null;
     private var skyPhase = -1;
-    private var oceanBitmap as WatchUi.BitmapResource? = null;
+    private var oceanBitmap as Graphics.BitmapType? = null;
     private var oceanPhase = -1;
-    private var groundBitmap as WatchUi.BitmapResource? = null;
+    private var groundBitmap as Graphics.BitmapType? = null;
     private var groundKey = -1;
 
     // Gradual seasonal appearance, updated once per full redraw.
@@ -81,11 +83,11 @@ class Watch_FaceView extends WatchUi.WatchFace {
         if (key == 2) {
             skyBitmap = WatchUi.loadResource(
                 Rez.Drawables.DaySky
-            ) as WatchUi.BitmapResource;
+            ) as Graphics.BitmapType;
         } else if (key == 1) {
             skyBitmap = WatchUi.loadResource(
                 Rez.Drawables.SunsetSky
-            ) as WatchUi.BitmapResource;
+            ) as Graphics.BitmapType;
         }
         skyPhase = key;
     }
@@ -93,7 +95,9 @@ class Watch_FaceView extends WatchUi.WatchFace {
     function onShow() as Void {
     }
 
-    function onUpdate(dc as Dc) as Void {
+    function onUpdate(deviceDc as Dc) as Void {
+        _canvas.bind(deviceDc);
+        var dc = _canvas;
         dc.setPenWidth(1);
         syncAnimationSettings();
 
@@ -396,7 +400,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
 
         dc.drawText(
             centerX,
-            100,
+            98,
             Graphics.FONT_NUMBER_HOT,
             timeText,
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER
@@ -404,7 +408,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
 
         dc.drawText(
             centerX,
-            143,
+            147,
             Graphics.FONT_SMALL,
             dateText,
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER
@@ -581,7 +585,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
         }
     }
 
-    function drawShootingStar(dc as Dc, phase as Number, weather as Number) as Void {
+    function drawShootingStar(dc as Fr255Canvas, phase as Number, weather as Number) as Void {
         if (!_animationsEnabled || !_weatherAwake || phase != 0 ||
             (weather != 0 && weather != 1 && weather != 5)) { return; }
         // First streak two seconds after waking, then every 32 seconds awake.
@@ -599,7 +603,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
         dc.clearClip();
     }
 
-    function drawCabinSmoke(dc as Dc, phase as Number) as Void {
+    function drawCabinSmoke(dc as Fr255Canvas, phase as Number) as Void {
         // Chimney joins the right side of the existing cabin roof.
         dc.setPenWidth(1);
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
@@ -624,7 +628,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
         }
     }
 
-    function drawWaterWaves(dc as Dc, sceneId as Number, phase as Number) as Void {
+    function drawWaterWaves(dc as Fr255Canvas, sceneId as Number, phase as Number) as Void {
         var motion = 0.0;
         if (_animationsEnabled && _weatherAwake) {
             motion = wrapWeather(_weatherSeconds - _gustStart, 3.6);
@@ -644,7 +648,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
         }
     }
 
-    function drawSeasonalParticles(dc as Dc, sceneId as Number,
+    function drawSeasonalParticles(dc as Fr255Canvas, sceneId as Number,
         phase as Number, season as Number, weather as Number) as Void {
         if (!_animationsEnabled || !_weatherAwake || sceneId == 4) { return; }
         // City rooftops and alpine peaks get snow wisps, not petals or fireflies.
@@ -755,7 +759,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
         return _weatherSnow > _seasonSnow ? _weatherSnow : _seasonSnow;
     }
 
-    function drawRainSplashes(dc as Dc, sceneId as Number,
+    function drawRainSplashes(dc as Fr255Canvas, sceneId as Number,
         phase as Number, weather as Number) as Void {
         if (!_animationsEnabled || !_weatherAwake ||
             (sceneId != 2 && sceneId != 6)) { return; }
@@ -814,7 +818,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
         }
     }
 
-    function drawRareSurprises(dc as Dc, phase as Number, weather as Number) as Void {
+    function drawRareSurprises(dc as Fr255Canvas, phase as Number, weather as Number) as Void {
         if (!_surprisesEnabled || (weather != 0 && weather != 1 && weather != 5)) { return; }
         var tick = System.getTimer();
         if (phase != 0 && _rainbowUntil > tick && _rainbowUntil - tick <= 300000) {
@@ -897,7 +901,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
         return 0;
     }
 
-    function drawPersonalDate(dc as Dc, kind as Number) as Void {
+    function drawPersonalDate(dc as Fr255Canvas, kind as Number) as Void {
         if (kind == 0) { return; }
         var x = (dc.getWidth() / 2).toNumber();
         dc.setPenWidth(1);
@@ -1007,7 +1011,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
         return 0;
     }
 
-    function drawMovingClouds(dc as Dc,sunX as Number,sunY as Number,weatherScene as Number) as Void {
+    function drawMovingClouds(dc as Fr255Canvas,sunX as Number,sunY as Number,weatherScene as Number) as Void {
 
         // Other weather scenes use the overcast overlay.
         if (weatherScene != 0 && weatherScene != 5) {
@@ -1135,7 +1139,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
     }
 
-    function drawWeatherOverlay(dc as Dc,scene as Number,phase as Number) as Void {
+    function drawWeatherOverlay(dc as Fr255Canvas,scene as Number,phase as Number) as Void {
         var rain = scene == 3 || scene == 8 || scene == 9;
         var snow = scene == 4 || scene == 10;
         var mixed = scene == 11;
@@ -1254,7 +1258,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
         dc.clearClip();
     }
 
-    function drawSunReflection(dc as Dc, reflectionX as Number) as Void {
+    function drawSunReflection(dc as Fr255Canvas, reflectionX as Number) as Void {
         var reflections = [
             [64,  -4,   4],
             [69,  -6,   5],
@@ -1282,7 +1286,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
         }
     }
 
-    function drawMoonReflection(dc as Dc, reflectionX, moonPhase) as Void {
+    function drawMoonReflection(dc as Fr255Canvas, reflectionX, moonPhase) as Void {
         var moonLight = (
             1.0 - Math.cos(2.0 * Math.PI * moonPhase)
         ) / 2.0;
@@ -1317,7 +1321,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
         }
     }
 
-    function drawNightSky(dc as Dc,moonX as Number,moonY as Number,moonPhase) as Void {
+    function drawNightSky(dc as Fr255Canvas,moonX as Number,moonY as Number,moonPhase) as Void {
 
         var centerX = dc.getWidth() / 2;
         var radius = 11;
@@ -1429,24 +1433,24 @@ class Watch_FaceView extends WatchUi.WatchFace {
         return wrapDegrees(correctedAngle) / 360.0;
     }
 
-    function drawOcean(dc as Dc, phase as Number) as Void {
+    function drawOcean(dc as Fr255Canvas, phase as Number) as Void {
         if (oceanBitmap == null || oceanPhase != phase) {
             oceanBitmap = null;
 
             if (phase == 2) {
                 oceanBitmap = WatchUi.loadResource(
                     Rez.Drawables.DayOcean
-                ) as WatchUi.BitmapResource;
+                ) as Graphics.BitmapType;
 
             } else if (phase == 1 || phase == 3) {
                 oceanBitmap = WatchUi.loadResource(
                     Rez.Drawables.SunsetOcean
-                ) as WatchUi.BitmapResource;
+                ) as Graphics.BitmapType;
 
             } else {
                 oceanBitmap = WatchUi.loadResource(
                     Rez.Drawables.NightOcean
-                ) as WatchUi.BitmapResource;
+                ) as Graphics.BitmapType;
             }
 
             oceanPhase = phase;
@@ -1457,7 +1461,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
         }
     }
 
-    function drawHorizonIslands(dc as Dc, phase as Number, season as Number) as Void {
+    function drawHorizonIslands(dc as Fr255Canvas, phase as Number, season as Number) as Void {
         var sandColor = Graphics.COLOR_BLACK;
         var buildingColor = Graphics.COLOR_BLACK;
         var windowColor = Graphics.COLOR_WHITE;
@@ -1620,7 +1624,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
         return season == 2 ? Graphics.COLOR_YELLOW : Graphics.COLOR_GREEN;
     }
 
-    function drawSeasonalLand(dc as Dc, points, phase as Number, sceneId as Number) as Void {
+    function drawSeasonalLand(dc as Fr255Canvas, points, phase as Number, sceneId as Number) as Void {
         fillSeasonalPolygon(
             dc, points,
             seasonalLandColor(_seasonFrom, phase, sceneId),
@@ -1629,7 +1633,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
         );
     }
 
-    function fillSeasonalPolygon(dc as Dc, points, firstColor, nextColor, mix) as Void {
+    function fillSeasonalPolygon(dc as Fr255Canvas, points, firstColor, nextColor, mix) as Void {
         dc.setColor(firstColor, Graphics.COLOR_TRANSPARENT);
         dc.fillPolygon(points);
         if (mix <= 0.0 || firstColor == nextColor) { return; }
@@ -1727,14 +1731,14 @@ class Watch_FaceView extends WatchUi.WatchFace {
         return 0;
     }
 
-    function drawSeasonDecoration(dc as Dc, centerX as Number,
+    function drawSeasonDecoration(dc as Fr255Canvas, centerX as Number,
         phase as Number, season as Number) as Void {
         // Beach trees use the same gradual foliage/snow rules as the forest.
         drawLandscapeTree(dc, centerX - 40, 64, 13, phase, season, false);
         drawLandscapeTree(dc, centerX + 39, 64, 13, phase, season, false);
     }
 
-    function drawHolidayDecoration(dc as Dc,centerX as Number,holiday as Number,sceneId as Number,phase as Number) as Void {
+    function drawHolidayDecoration(dc as Fr255Canvas,centerX as Number,holiday as Number,sceneId as Number,phase as Number) as Void {
 
         var x = centerX - 40;
         var baseY = 64;
@@ -2267,7 +2271,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
         return [month, day];
     }
 
-    function drawDailyScene(dc as Dc,sceneId as Number,phase as Number,season as Number,holiday as Number) as Void {
+    function drawDailyScene(dc as Fr255Canvas,sceneId as Number,phase as Number,season as Number,holiday as Number) as Void {
         var centerX = dc.getWidth() / 2;
         var landColor = getLandscapeColor(phase, season);
 
@@ -2523,7 +2527,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
         return age > 0.45 && age < 1.05;
     }
 
-    function drawHolidayBulb(dc as Dc, x as Number, y as Number,
+    function drawHolidayBulb(dc as Fr255Canvas, x as Number, y as Number,
         index as Number) as Void {
         var color = Graphics.COLOR_RED;
         var choice = index % 5;
@@ -2540,7 +2544,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
         }
     }
 
-    function drawChristmasTreeLights(dc as Dc, x as Number, top as Number,
+    function drawChristmasTreeLights(dc as Fr255Canvas, x as Number, top as Number,
         height as Number, phase as Number) as Void {
         if (!holidayLightsOn(phase)) { return; }
         for (var bulb = 0; bulb < 9; bulb++) {
@@ -2552,7 +2556,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
         }
     }
 
-    function drawNewYearWindows(dc as Dc, sceneId as Number,
+    function drawNewYearWindows(dc as Fr255Canvas, sceneId as Number,
         phase as Number) as Void {
         if (!holidayLightsOn(phase)) { return; }
         var windows = [];
@@ -2578,7 +2582,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
         }
     }
 
-    function drawHolidayFirework(dc as Dc,x as Number,y as Number,radius as Number,color as Number) as Void {
+    function drawHolidayFirework(dc as Fr255Canvas,x as Number,y as Number,radius as Number,color as Number) as Void {
         var diagonal = Math.floor(radius * 0.7).toNumber();
 
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
@@ -2617,7 +2621,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
         dc.drawPoint(x + 2, y - radius - 2);
     }
 
-    function drawHolidayHeart(dc as Dc,x as Number,y as Number) as Void {
+    function drawHolidayHeart(dc as Fr255Canvas,x as Number,y as Number) as Void {
         dc.setColor(0xFF00FF, Graphics.COLOR_TRANSPARENT);
 
         dc.fillCircle(x - 2, y, 3);
@@ -2630,7 +2634,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
         ]);
     }
 
-    function drawHolidayPumpkin(dc as Dc,x as Number,baseY as Number,variation as Number,phase as Number) as Void {
+    function drawHolidayPumpkin(dc as Fr255Canvas,x as Number,baseY as Number,variation as Number,phase as Number) as Void {
         var height = 7 + (variation % 3);
         var top = baseY - height;
         var middle = top + 4;
@@ -2677,7 +2681,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
         }
     }
 
-    function drawHolidayEgg(dc as Dc,x as Number,baseY as Number,variation as Number) as Void {
+    function drawHolidayEgg(dc as Fr255Canvas,x as Number,baseY as Number,variation as Number) as Void {
         var colors = [
             0xFF00FF,
             0x00FFFF,
@@ -2721,7 +2725,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
         }
     }
 
-    function drawHolidayPresent(dc as Dc,x as Number,baseY as Number,variation as Number) as Void {
+    function drawHolidayPresent(dc as Fr255Canvas,x as Number,baseY as Number,variation as Number) as Void {
         var colors = [
             0xFF0000,
             0x00FFFF,
@@ -2765,7 +2769,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
         dc.drawLine(x + 2, top - 2, x + 3, top - 1);
     }
 
-    function drawDesertCactus(dc as Dc,x as Number,baseY as Number,height as Number,phase as Number,season as Number,variation as Number) as Void {
+    function drawDesertCactus(dc as Fr255Canvas,x as Number,baseY as Number,height as Number,phase as Number,season as Number,variation as Number) as Void {
         var top = baseY - height;
 
         var cactusColor = 0x00FF00;
@@ -2992,7 +2996,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
         }
     }
 
-    function drawWeatherForeground(dc as Dc,scene as Number) as Void {
+    function drawWeatherForeground(dc as Fr255Canvas,scene as Number) as Void {
         var width = dc.getWidth();
 
         // Fog and mist partially obscure the distant scenery.
@@ -3143,7 +3147,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
         }
     }
 
-    function drawWindStroke(dc as Dc,x as Number,y as Number,length as Number,bend as Number) as Void {
+    function drawWindStroke(dc as Fr255Canvas,x as Number,y as Number,length as Number,bend as Number) as Void {
         var d = _windDirection;
 
         dc.drawLine(x, y, x + d * length, y);
@@ -3184,7 +3188,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
         }
     }
 
-    function drawSecondsRing(dc as Dc) as Void {
+    function drawSecondsRing(dc as Fr255Canvas) as Void {
         var seconds = System.getClockTime().sec;
 
         var centerX = (dc.getWidth() / 2).toNumber();
@@ -3225,7 +3229,9 @@ class Watch_FaceView extends WatchUi.WatchFace {
         _ringSecond = seconds;
     }
 
-    function onPartialUpdate(dc as Dc) as Void {
+    function onPartialUpdate(deviceDc as Dc) as Void {
+        _canvas.bind(deviceDc);
+        var dc = _canvas;
         var seconds = System.getClockTime().sec;
 
         // The normal full update resets the ring each minute.
@@ -3261,19 +3267,19 @@ class Watch_FaceView extends WatchUi.WatchFace {
             // Restrict the display update to this tiny segment.
             var left = Math.floor(
                 x1 < x2 ? x1 : x2
-            ).toNumber() - 2;
+            ).toNumber() - 3;
 
             var top = Math.floor(
                 y1 < y2 ? y1 : y2
-            ).toNumber() - 2;
+            ).toNumber() - 3;
 
             var right = Math.ceil(
                 x1 > x2 ? x1 : x2
-            ).toNumber() + 2;
+            ).toNumber() + 3;
 
             var bottom = Math.ceil(
                 y1 > y2 ? y1 : y2
-            ).toNumber() + 2;
+            ).toNumber() + 3;
 
             dc.setClip(
                 left,
@@ -3293,10 +3299,11 @@ class Watch_FaceView extends WatchUi.WatchFace {
         }
 
         dc.clearClip();
+        dc.setPenWidth(1);
         _ringSecond = seconds;
     }
 
-    function drawStepGoalDetails(dc as Dc,sceneId as Number,phase as Number) as Void {
+    function drawStepGoalDetails(dc as Fr255Canvas,sceneId as Number,phase as Number) as Void {
         var info = ActivityMonitor.getInfo();
         var stage = 0;
 
@@ -3597,7 +3604,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
         );
     }
 
-    function drawStepGoalWindows(dc as Dc,stage as Number) as Void {
+    function drawStepGoalWindows(dc as Fr255Canvas,stage as Number) as Void {
         // Match your existing city buildings.
         var buildings = [
             [17, 13, 18], [33, 12, 27],
@@ -3655,7 +3662,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
         return Graphics.COLOR_GREEN;
     }
 
-    function drawSceneBase(dc as Dc, sceneId as Number, phase as Number, season as Number) as Void {
+    function drawSceneBase(dc as Fr255Canvas, sceneId as Number, phase as Number, season as Number) as Void {
         if (sceneId == 2 || sceneId == 6) {
             groundBitmap = null;
             groundKey = -1;
@@ -3682,7 +3689,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
             ));
             groundBitmap = WatchUi.loadResource(
                 groundResource
-            ) as WatchUi.BitmapResource;
+            ) as Graphics.BitmapType;
             groundKey = key;
         }
         dc.drawBitmap(0, 62, groundBitmap);
@@ -3778,7 +3785,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
         return Rez.Drawables.GroundMeadowSummerDay;
     }
 
-    function drawLandscapeTree(dc as Dc, x as Number, baseY as Number,
+    function drawLandscapeTree(dc as Fr255Canvas, x as Number, baseY as Number,
         height as Number, phase as Number, season as Number, pine as Boolean) as Void {
         var topY = baseY - height;
         var snowCover = scenerySnowCover();
@@ -3889,7 +3896,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
         }
     }
 
-    function drawLandscapeHouse(dc as Dc,x as Number,y as Number,width as Number,height as Number,phase as Number,season as Number) as Void {
+    function drawLandscapeHouse(dc as Fr255Canvas,x as Number,y as Number,width as Number,height as Number,phase as Number,season as Number) as Void {
 
         // Cabin walls
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
@@ -3921,7 +3928,7 @@ class Watch_FaceView extends WatchUi.WatchFace {
         dc.fillRectangle(x + width - 7, y + 4, 4, 4);
     }
 
-    function drawLandscapePeak(dc as Dc,leftX as Number,baseY as Number,peakX as Number,peakY as Number,rightX as Number,phase as Number,season as Number) as Void {
+    function drawLandscapePeak(dc as Fr255Canvas,leftX as Number,baseY as Number,peakX as Number,peakY as Number,rightX as Number,phase as Number,season as Number) as Void {
 
         dc.setColor(Graphics.COLOR_DK_BLUE, Graphics.COLOR_TRANSPARENT);
         dc.fillPolygon([
@@ -3984,5 +3991,96 @@ class Watch_FaceView extends WatchUi.WatchFace {
         WatchUi.requestUpdate();
     }
 
+}
+
+// Preserve the existing 208-unit artwork while drawing directly to the 255 display.
+// Bitmaps are resized once by the resource compiler; no frame buffer is allocated.
+class Fr255Canvas {
+    private var _dc as Dc? = null;
+
+    function initialize() {
+    }
+
+    function bind(dc as Dc) as Void {
+        _dc = dc;
+    }
+
+    function target() as Dc {
+        return _dc as Dc;
+    }
+
+    function pixel(value) as Number {
+        return Math.round(value * 1.25).toNumber();
+    }
+
+    function getWidth() as Number { return 208; }
+    function getHeight() as Number { return 208; }
+
+    function clear() as Void { target().clear(); }
+    function clearClip() as Void { target().clearClip(); }
+    function setColor(foreground, background) as Void {
+        target().setColor(foreground, background);
+    }
+    function setPenWidth(width) as Void {
+        var physicalWidth = pixel(width);
+        if (physicalWidth < 1) { physicalWidth = 1; }
+        target().setPenWidth(physicalWidth);
+    }
+
+    function setClip(x, y, width, height) as Void {
+        // Round outward so one-unit snow strips and seconds-ring clips retain edges.
+        var left = Math.floor(x * 1.25).toNumber();
+        var top = Math.floor(y * 1.25).toNumber();
+        var right = Math.ceil((x + width) * 1.25).toNumber();
+        var bottom = Math.ceil((y + height) * 1.25).toNumber();
+        if (left < 0) { left = 0; }
+        if (top < 0) { top = 0; }
+        if (right > 260) { right = 260; }
+        if (bottom > 260) { bottom = 260; }
+        target().setClip(left, top, right - left, bottom - top);
+    }
+
+    function drawPoint(x, y) as Void {
+        target().drawPoint(pixel(x), pixel(y));
+    }
+    function drawLine(x1, y1, x2, y2) as Void {
+        target().drawLine(pixel(x1), pixel(y1), pixel(x2), pixel(y2));
+    }
+    function drawCircle(x, y, radius) as Void {
+        target().drawCircle(pixel(x), pixel(y), pixel(radius));
+    }
+    function fillCircle(x, y, radius) as Void {
+        target().fillCircle(pixel(x), pixel(y), pixel(radius));
+    }
+    function drawArc(x, y, radius, direction, start, finish) as Void {
+        target().drawArc(pixel(x), pixel(y), pixel(radius), direction, start, finish);
+    }
+    function drawRectangle(x, y, width, height) as Void {
+        target().drawRectangle(pixel(x), pixel(y),
+            pixel(x + width) - pixel(x), pixel(y + height) - pixel(y));
+    }
+    function fillRectangle(x, y, width, height) as Void {
+        target().fillRectangle(pixel(x), pixel(y),
+            pixel(x + width) - pixel(x), pixel(y + height) - pixel(y));
+    }
+    function fillRoundedRectangle(x, y, width, height, radius) as Void {
+        target().fillRoundedRectangle(pixel(x), pixel(y),
+            pixel(x + width) - pixel(x), pixel(y + height) - pixel(y), pixel(radius));
+    }
+    function fillPolygon(points) as Void {
+        var scaled = [];
+        for (var i = 0; i < points.size(); i++) {
+            scaled.add([pixel(points[i][0]), pixel(points[i][1])]);
+        }
+        target().fillPolygon(scaled);
+    }
+    function drawBitmap(x, y, bitmap as Graphics.BitmapType) as Void {
+        // The XML already compiles these images to 260-pixel width.
+        target().drawBitmap(pixel(x), pixel(y), bitmap);
+    }
+    function drawText(x, y, font, text, justification) as Void {
+        // Use the 255's native fonts, keeping the scaled logical positions.
+        target().drawText(pixel(x), pixel(y), font, text, justification);
+    }
 }
 

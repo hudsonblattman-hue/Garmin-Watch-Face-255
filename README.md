@@ -1,8 +1,22 @@
-# Scenic Garmin Watch Face
+# Scenic Garmin Watch Face — Forerunner 255
 
-A custom watch face for the **Garmin Forerunner 55**, built in **Monkey C** with Garmin's Connect IQ SDK. The scenery changes with the weekday, season, time of day, and available weather data.
+A custom watch face for the **Garmin Forerunner 255 and 255 Music**, built in **Monkey C** with Garmin's Connect IQ SDK. The scenery changes with the weekday, season, time of day, and available weather data.
 
 Created by **Hudson Blattman**, with ChatGPT as a coding and learning partner.
+
+## Forerunner 255 port
+
+This repository targets **Forerunner 255 (`fr255`) and 255 Music (`fr255m`)**, both 260×260. The smaller 255S variants are not enabled. The separate original Forerunner 55 repository is unchanged. This port has its own application ID, so it is a separate Connect IQ app/listing rather than an update to the original app.
+
+- `Fr255Canvas` in `Watch_FaceView.mc` maps the existing 208-unit scene coordinates directly onto the 260-pixel screen (1.25×). Both full and partial updates use it, including the edge seconds ring. It allocates no full-screen frame buffer.
+- Bitmap resource XML compiles skies to 260×78, grounds/oceans to 260×182 and the launcher icon to 40×40. The horizon at logical y=62 maps to physical y=78; sky and ground cover the full screen. Original PNG files and their small opaque palettes are preserved. Non-integer enlargement may make the original dither pattern look slightly different; no new blending between seasonal textures is introduced.
+- Bitmap caches accept `Graphics.BitmapType`, including the references returned by CIQ 4+ resource loading. Minimum API is 4.0.0.
+- Text uses native 255 fonts. Time/date centers are adjusted for the larger fonts. Native font metrics and the final visual spacing still need simulator/device verification.
+- Calendar, weather, holidays, personal dates, battery saving and animation logic are preserved. The animals/boat remain removed.
+
+In SDK Manager, install the exact **Forerunner 255** or **Forerunner 255 Music** device, then open this repository's project in VS Code. Run **Monkey C: Build Project** and select that model; press **F5** to run it. If VS Code remembers the old 55 target, rebuild with the new model or update the selected launch configuration. Keep your developer signing key outside this repository and set its local path in VS Code. For USB sideloading, build the physical device target and copy the resulting PRG to `GARMIN/APPS`.
+
+Before installing a release, test all seven scenes in day/sunset/night, cached weather with and without data, celebration previews, full/partial seconds-ring updates, and animation/battery-saver behavior. Automated geometry checks cannot verify Garmin compilation, rendering, graphics-pool use or the partial-update power budget.
 
 ## Features
 
@@ -14,7 +28,7 @@ Created by **Hudson Blattman**, with ChatGPT as a coding and learning partner.
 - Scenery rewards at 25%, 50%, 75%, and 100% of the daily step goal.
 - An outer seconds ring that uses partial updates in low-power mode.
 - Sunrise, daytime, sunset, and nighttime appearances.
-- Dithered sky, ocean, and ground textures that suggest additional shades using the watch's eight supported colors.
+- Dithered sky, ocean, and ground textures that suggest additional shades using the original artwork's eight-color palette on the 255's 64-color display.
 - Moving clouds with varied shapes, flat bottoms, and highlights near the sun.
 - Fixed cloud movement speed with left/right direction based on available wind-bearing data.
 - Stars, an approximate lunar phase, and decorative sun and moon paths.
@@ -56,7 +70,7 @@ To preview outside winter, use the existing season preview with 0, 1 or 2 and a 
 
 ### Holiday lights
 
-At sunset/night, Christmas adds colored bulbs to the decorated holiday tree, selected forest pines, and the cabin roof on the lake scene. Halloween jack-o'-lanterns have red shells with yellow illuminated faces for contrast on the eight-color display. New Year's highlights existing windows on the lake cabin, city buildings and ocean islands while preserving the fireworks.
+At sunset/night, Christmas adds colored bulbs to the decorated holiday tree, selected forest pines, and the cabin roof on the lake scene. Halloween jack-o'-lanterns have red shells with yellow illuminated faces for contrast with the existing artwork. New Year's highlights existing windows on the lake cabin, city buildings and ocean islands while preserving the fireworks.
 
 Lights remain steadily lit while asleep or with animations disabled. When awake with animations enabled, staggered white highlights make Christmas bulbs and New Year's windows twinkle and pumpkin faces gently brighten. Daytime and sunrise turn these extra lights off; holiday dates and decoration placement remain unchanged.
 
@@ -132,22 +146,22 @@ Decorations appear on the holiday itself. Easter follows the Western Gregorian c
 
 - Visual Studio Code with Garmin's **Monkey C** extension.
 - Garmin **Connect IQ SDK Manager** and an installed SDK.
-- Forerunner 55 device support installed through SDK Manager.
+- Forerunner 255/255 Music device support installed through SDK Manager.
 - A local Garmin developer signing key.
 
 ### Simulator
 
 1. Clone or download this repository and open the folder containing `monkey.jungle` in VS Code.
 2. Configure the Monkey C extension to use your installed SDK and local developer key.
-3. Check that the Forerunner 55 is included in `manifest.xml`.
-4. Run the Monkey C build/run command, selecting the Forerunner 55 simulator target.
+3. Check that your Forerunner 255 or 255 Music is included in `manifest.xml`.
+4. Run the Monkey C build/run command, selecting the Forerunner 255 (`fr255`) or 255 Music (`fr255m`) simulator target.
 5. Use the Connect IQ simulator to preview the watch face.
 
 On newer simulators, **Settings > Display Mode > Always-Active**, followed by **High Power**, triggers the sleep/wake transition used by the animation code.
 
 ### Install on your own watch
 
-1. Build the project for the physical Forerunner 55 target, rather than the simulator target.
+1. Build the project for your physical Forerunner 255/255 Music target, rather than the simulator target.
 2. Connect the watch to your computer using its USB cable.
 3. Copy the compiled `.prg` file into the watch's `GARMIN/APPS` directory.
 4. Safely disconnect the watch and select the installed face through its watch-face menu.
@@ -189,15 +203,15 @@ weatherScene = 8; // Preview thunderstorms
 
 Comment out or remove the assignment after testing to restore actual weather. Also check for temporary `sceneId`, `season`, or `holiday` overrides before installing a normal-use build.
 
-## Calendar checks
+## Automated checks
 
 If Node.js 18 or newer is installed, run from the repository root:
 
 ```sh
-node --test tests/season_calendar.test.cjs
+node --test tests/*.test.cjs
 ```
 
-These checks execute the pure calendar functions extracted from the Monkey C source, with their return-type annotations removed. They check transition endpoints, leap years, coverage ranges, and month boundaries. They do not compile Monkey C or validate rendering, memory use, or Garmin's partial-update power budget. Build with the Connect IQ SDK and test the Forerunner 55 simulator/device before installing a release.
+These checks execute the pure calendar functions and drawing-coordinate adapter extracted from the Monkey C source, with type annotations adapted for Node.js. Canvas checks cover all used drawing methods, the full-screen/horizon mapping, rectangles without gaps, bitmap placement, polygon scaling, and all sixty seconds-ring clip regions. They check transition endpoints, leap years, coverage ranges, and month boundaries. They do not compile Monkey C or validate rendering, memory use, or Garmin's partial-update power budget. Build with the Connect IQ SDK and test the Forerunner 255/255 Music simulator/device before installing a release.
 
 ## Project files
 
@@ -209,6 +223,7 @@ These checks execute the pure calendar functions extracted from the Monkey C sou
 | `monkey.jungle` | Build configuration |
 | `.gitignore` | Files excluded from Git tracking |
 | `tests/season_calendar.test.cjs` | Optional calendar checks using Node.js |
+| `tests/fr255_canvas.test.cjs` | Coordinate mapping and seconds-ring clip checks using a mock display |
 
 Keep resource IDs and filenames consistent with the references in the code. Preserve the resource folder structure when downloading or uploading the project.
 
@@ -217,6 +232,7 @@ Keep resource IDs and filenames consistent with the references in the code. Pres
 Keep the Garmin developer signing key outside the repository. Generated output such as `bin/`, `gen/`, `.prg`, and `.iq` files can be rebuilt and does not need to be committed.
 
 When uploading through GitHub's website, manually exclude those files: the web uploader does not apply `.gitignore` rules.
+
 
 
 
