@@ -1,0 +1,22 @@
+<properties xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
+
+    <property id="BackgroundColor" type="number">0x000000</property>
+    <property id="ForegroundColor" type="number">0xFF0000</property>
+    <property id="UseMilitaryFormat" type="boolean">false</property>
+
+    <property id="SceneChoice" type="number">0</property>
+    <property id="EnableAnimations" type="boolean">true</property>
+
+    <property id="AutoBatterySaver" type="boolean">true</property>
+    <property id="RareSurprises" type="boolean">true</property>
+    <property id="PersonalDatesEnabled" type="boolean">true</property>
+    <property id="MyBirthdayMonth" type="number">11</property>
+    <property id="MyBirthdayDay" type="number">15</property>
+    <property id="HaleyBirthdayMonth" type="number">12</property>
+    <property id="HaleyBirthdayDay" type="number">2</property>
+    <property id="AnniversaryMonth" type="number">5</property>
+    <property id="AnniversaryDay" type="number">8</property>
+
+</properties>
+
+
