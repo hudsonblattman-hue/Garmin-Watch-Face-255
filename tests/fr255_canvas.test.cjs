@@ -97,6 +97,50 @@ test('polygons are scaled without mutating their logical coordinates', () => {
     assert.deepEqual(JSON.parse(JSON.stringify(calls[0].args)), [[[0, 0], [130, 78], [260, 260]]]);
 });
 
+test('moon phases have no uncovered physical rows after scaling to the 255', () => {
+    for (const phase of [0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875]) {
+        for (const moonY of [24, 25, 26, 27, 43, 47]) {
+            const { dc, calls } = harness();
+            dc.Graphics = { COLOR_WHITE: 0xFFFFFF, COLOR_TRANSPARENT: -1 };
+            const fn = extractFunction(source, 'drawNightSky')
+                .replace(/ as (?:Fr255Canvas|Number|Void)/g, '')
+                .replace(/stars\.size\(\)/g, 'stars.length');
+            vm.runInContext(fn, dc);
+            dc.drawNightSky(dc, 104, moonY, phase);
+            let color = null;
+            const rows = new Set();
+            for (const call of calls) {
+                if (call.name === 'setColor') { color = call.args[0]; }
+                if (color !== 0xFFFFAA) { continue; }
+                assert.notEqual(call.name, 'drawLine', 'moon fill must not use separated one-pixel strokes');
+                if (call.name !== 'fillRectangle') { continue; }
+                const [x, y, width, height] = call.args;
+                assert.ok(width > 0 && height > 0);
+                assert.ok(x >= 0 && x + width <= 260);
+                for (let row = y; row < y + height; row++) rows.add(row);
+            }
+            assert.ok(rows.size > 0, `visible phase ${phase}`);
+            const first = Math.min(...rows), last = Math.max(...rows);
+            assert.equal(rows.size, last - first + 1, `continuous moon at phase ${phase}, y ${moonY}`);
+        }
+    }
+});
+
+test('scenery layers cover the sky before the time and indicators are drawn', () => {
+    const update = extractFunction(source, 'onUpdate');
+    const ordered = [
+        'drawSceneBase(dc,', 'dc.drawBitmap(0, 0, skyBitmap)', 'drawNightSky(',
+        'drawWeatherOverlay(dc,', 'drawDailyScene(dc,', 'drawWeatherForeground(dc,',
+        'drawPersonalDate(dc,', 'Graphics.FONT_NUMBER_HOT', 'var batteryX', 'drawSecondsRing(dc)'
+    ];
+    let previous = -1;
+    for (const marker of ordered) {
+        const index = update.indexOf(marker);
+        assert.ok(index > previous, `layer order: ${marker}`);
+        previous = index;
+    }
+});
+
 test('all sixty partial-update clips contain the visible scaled ring stroke', () => {
     const { dc, calls } = harness();
     for (let step = 1; step <= 60; step++) {
