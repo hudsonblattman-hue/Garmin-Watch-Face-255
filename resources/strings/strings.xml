@@ -1,6 +1,6 @@
 <strings xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
 
-    <string id="AppName">Watch_Face</string>
+    <string id="AppName">Scenic Watch Face 255</string>
 
     <string id="BackgroundColorTitle">Background Color</string>
     <string id="ForegroundColorTitle">Foreground Color</string>
@@ -35,5 +35,6 @@
     <string id="AnniversaryDayTitle">Anniversary - day</string>
 
 </strings>
+
 
 
