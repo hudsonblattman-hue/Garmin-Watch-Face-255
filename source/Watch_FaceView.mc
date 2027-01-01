@@ -3157,26 +3157,16 @@ class Watch_FaceView extends WatchUi.WatchFace {
 
     function drawWindStroke(dc as Fr255Canvas,x as Number,y as Number,length as Number,bend as Number) as Void {
         var d = _windDirection;
+        var curlX = x + d * length;
 
-        dc.drawLine(x, y, x + d * length, y);
+        dc.drawLine(x, y, curlX, y);
 
-        var curl = [
-            [0, 0],
-            [3, 1],
-            [5, 4],
-            [4, 7],
-            [1, 8],
-            [-2, 6]
-        ];
-
-        for (var n = 0; n < curl.size() - 1; n++) {
-            dc.drawLine(
-                x + d * (length + curl[n][0]),
-                y + bend * curl[n][1],
-                x + d * (length + curl[n + 1][0]),
-                y + bend * curl[n + 1][1]
-            );
-        }
+        // Direct segments avoid the SDK's nested constant-array compiler crash.
+        dc.drawLine(curlX, y, curlX + d * 3, y + bend);
+        dc.drawLine(curlX + d * 3, y + bend, curlX + d * 5, y + bend * 4);
+        dc.drawLine(curlX + d * 5, y + bend * 4, curlX + d * 4, y + bend * 7);
+        dc.drawLine(curlX + d * 4, y + bend * 7, curlX + d, y + bend * 8);
+        dc.drawLine(curlX + d, y + bend * 8, curlX - d * 2, y + bend * 6);
     }
 
     function weatherAnimationTick() as Void {
